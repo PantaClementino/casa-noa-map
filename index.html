@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Casa Noa Jávea — Interactive 3D Villa Map</title>
+  <meta name="description" content="Explore Casa Noa Jávea in interactive 3D and aerial view — saltwater pool, 2-bedroom main villa, garden lodges, tiny houses, outdoor BBQ kitchen & orange groves. EN / ES / DE / NL." />
+  <meta name="theme-color" content="#fbfaf8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen Interactive Stage -->
+  <div id="app" class="mode-3d">
+    <!-- 3D WebGL Viewport -->
+    <div id="viewport-3d" class="viewport active" aria-label="Interactive 3D Villa Map">
+      <canvas id="three-canvas"></canvas>
+      <div id="pins-3d-layer" class="pins-layer"></div>
+      <div id="loading-3d" class="loading-overlay">
+        <div class="loader-card">
+          <img class="loader-logo" src="assets/casa-noa-logo.png" alt="Casa NOA" />
+          <div class="loader-spinner"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2D Aerial Satellite Photo Viewport -->
+    <div id="viewport-aerial" class="viewport" aria-label="Aerial Estate Map">
+      <div id="aerial-stage" class="aerial-stage">
+        <div id="aerial-wrapper" class="aerial-wrapper">
+          <img id="aerial-img" src="assets/aerial-map-hd.jpg" alt="Casa Noa Jávea Aerial Map" draggable="false" />
+          <div id="pins-aerial-layer" class="pins-aerial-layer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Floating Header HUD -->
+    <header class="top-hud">
+      <div class="brand-card">
+        <a href="https://www.casanoajavea.com" target="_blank" rel="noopener" class="brand-link" title="www.casanoajavea.com">
+          <img class="brand-logo-img" src="assets/casa-noa-logo.png" alt="Casa NOA Jávea" />
+        </a>
+        <div class="brand-divider"></div>
+        <div class="brand-meta">
+          <span id="ui-subtitle" class="brand-subtitle">Interactive Estate Map · Jávea</span>
+          <a id="ui-address-link" href="https://maps.google.com/?q=38.777972,0.174528" target="_blank" rel="noopener" class="brand-coords">38°46'40.7"N · 0°10'28.3"E</a>
+        </div>
+      </div>
+
+      <div class="center-controls">
+        <!-- View Mode Switcher -->
+        <div class="segmented-control" role="tablist">
+          <button id="btn-mode-3d" class="seg-btn active" role="tab" aria-selected="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2.5L17 6.5V13.5L10 17.5L3 13.5V6.5L10 2.5Z"/><path d="M10 10L17 6.5M10 10L3 6.5M10 10V17.5"/></svg>
+            <span id="lbl-mode-3d">3D Villa</span>
+          </button>
+          <button id="btn-mode-aerial" class="seg-btn" role="tab" aria-selected="false">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M3 12.5L7.5 8.5L11.5 12L14 9.5L17 12.5"/><circle cx="13.2" cy="6.8" r="1.2" fill="currentColor" stroke="none"/></svg>
+            <span id="lbl-mode-aerial">Aerial Map</span>
+          </button>
+        </div>
+
+        <!-- Lighting Toggle (3D only) -->
+        <button id="btn-lighting" class="pill-btn lighting-btn" title="Toggle Daylight / Golden Hour">
+          <svg id="icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5V4.3M10 15.7V17.5M2.5 10H4.3M15.7 10H17.5M4.7 4.7L6 6M14 14L15.3 15.3M15.3 4.7L14 6M6 14L4.7 15.3" stroke-linecap="round"/></svg>
+          <span id="lbl-lighting">Golden Hour</span>
+        </button>
+
+        <!-- Guided Tour CTA -->
+        <button id="btn-tour" class="pill-btn primary-pill">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="7,5 16,10 7,15" fill="currentColor" stroke="none"/></svg>
+          <span id="lbl-tour">Guided Tour</span>
+        </button>
+
+        <!-- Whole Villa Highlight -->
+        <button id="btn-whole-villa" class="pill-btn accent-pill">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9.5L10 3.5L17 9.5"/><path d="M5 8.5V16.5H15V8.5"/><path d="M8.5 16.5V12H11.5V16.5"/></svg>
+          <span id="lbl-whole-villa">Whole Villa (14)</span>
+        </button>
+      </div>
+
+      <!-- Language Selector (EN, ES, DE, NL) -->
+      <div class="lang-switcher" role="group" aria-label="Language Selector">
+        <button class="lang-btn active" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="es">ES</button>
+        <button class="lang-btn" data-lang="de">DE</button>
+        <button class="lang-btn" data-lang="nl">NL</button>
+      </div>
+    </header>
+
+    <!-- Left Collapsible Directory Drawer -->
+    <aside id="directory-panel" class="directory-panel" aria-label="Estate Directory">
+      <div class="directory-header">
+        <h2 id="lbl-directory-title">Explore All 13 Spaces</h2>
+        <button id="btn-close-directory" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5L15 15M15 5L5 15" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="directory-list" class="directory-list"></div>
+      <div class="directory-footer">
+        <div class="checkin-row">
+          <span id="lbl-checkin-key">Check-in</span>
+          <strong>15:00 – 23:00</strong>
+        </div>
+        <div class="checkin-row">
+          <span id="lbl-checkout-key">Check-out</span>
+          <strong>10:00 – 10:30</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom Filter Dock + Navigation Hint -->
+    <nav class="bottom-dock" aria-label="Category Filters">
+      <div class="dock-inner">
+        <button id="btn-directory-toggle" class="filter-chip dir-toggle">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 5.5H16.5M3.5 10H16.5M3.5 14.5H12.5" stroke-linecap="round"/></svg>
+          <span id="lbl-list-toggle">Directory</span>
+        </button>
+        <div class="dock-sep"></div>
+        <button class="filter-chip active" data-cat="all" id="filter-all">All (13)</button>
+        <button class="filter-chip" data-cat="accommodation" id="filter-accommodation">
+          <span class="cat-dot dot-accommodation"></span><span class="cat-txt">Accommodations</span>
+        </button>
+        <button class="filter-chip" data-cat="pool" id="filter-pool">
+          <span class="cat-dot dot-pool"></span><span class="cat-txt">Pool &amp; Lounge</span>
+        </button>
+        <button class="filter-chip" data-cat="dining" id="filter-dining">
+          <span class="cat-dot dot-dining"></span><span class="cat-txt">Garden &amp; BBQ</span>
+        </button>
+        <button class="filter-chip" data-cat="access" id="filter-access">
+          <span class="cat-dot dot-access"></span><span class="cat-txt">Access &amp; Grounds</span>
+        </button>
+        <div class="dock-sep"></div>
+        <button id="btn-reset-view" class="filter-chip reset-chip" title="Reset Camera">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10A6 6 0 1 1 6.2 14.6M4 10V6.5M4 10H7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="lbl-reset-view">Reset View</span>
+        </button>
+      </div>
+      <div id="interaction-hint" class="interaction-hint">Drag to orbit 360° · Scroll to zoom · Click any pin</div>
+    </nav>
+
+    <!-- Right Detail Drawer / Bottom Sheet -->
+    <aside id="detail-drawer" class="detail-drawer" aria-live="polite">
+      <div class="drawer-photo-wrap">
+        <img id="drawer-photo" src="" alt="" class="drawer-photo" />
+        <div class="drawer-photo-gradient"></div>
+        <button id="btn-close-drawer" class="photo-circle-btn close-drawer-btn" aria-label="Close">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M5 5L15 15M15 5L5 15" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-zoom-photo" class="photo-circle-btn zoom-photo-btn" aria-label="Enlarge photo">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12.5 3.5H16.5V7.5M7.5 16.5H3.5V12.5M16.5 3.5L11.5 8.5M3.5 16.5L8.5 11.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="drawer-photo-thumbs" class="drawer-photo-thumbs"></div>
+        <div class="photo-badges">
+          <span id="drawer-pin-num" class="drawer-pin-num">1</span>
+          <span id="drawer-badge" class="drawer-badge">Category</span>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <h2 id="drawer-title" class="drawer-title">Space Title</h2>
+
+        <!-- Accommodation Specs Grid (visible for accommodations) -->
+        <div id="drawer-specs" class="specs-box hidden">
+          <div class="specs-grid" id="drawer-specs-grid"></div>
+          <div class="specs-price-row">
+            <div>
+              <span id="lbl-from-price" class="price-label">From</span>
+              <strong id="drawer-price" class="price-value">€500</strong>
+              <span id="lbl-per-night" class="price-unit">/ night</span>
+            </div>
+            <span id="drawer-min-stay" class="min-stay-pill">Min. stay: 2 nights</span>
+          </div>
+        </div>
+
+        <p id="drawer-desc" class="drawer-desc"></p>
+
+        <div class="amenities-section">
+          <h3 id="lbl-amenities-title" class="section-heading">Highlights &amp; Amenities</h3>
+          <div id="drawer-amenities" class="amenities-chips"></div>
+        </div>
+
+        <p id="drawer-shared-note" class="shared-note"></p>
+
+        <div class="drawer-actions">
+          <a id="btn-book-now" href="https://www.casanoajavea.com" target="_blank" rel="noopener" class="cta-btn cta-primary">
+            <span id="lbl-book-now">Check Availability</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 10H15M15 10L10.5 5.5M15 10L10.5 14.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a id="btn-whatsapp" href="https://wa.me/34634629426" target="_blank" rel="noopener" class="cta-btn cta-secondary">
+            <span id="lbl-whatsapp">WhatsApp Host</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Guided Tour Stepper Footer -->
+      <div id="tour-stepper" class="tour-stepper hidden">
+        <button id="btn-tour-prev" class="stepper-btn">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="lbl-prev-stop">Previous</span>
+        </button>
+        <span id="tour-step-counter" class="step-counter">Stop 1 of 13</span>
+        <button id="btn-tour-next" class="stepper-btn stepper-next">
+          <span id="lbl-next-stop">Next Stop</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.5 5L12.5 10L7.5 15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Whole Villa (Villa Deluxe) Modal -->
+    <div id="whole-villa-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <button id="btn-close-whole" class="photo-circle-btn modal-close" aria-label="Close">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M5 5L15 15M15 5L5 15" stroke-linecap="round"/></svg>
+        </button>
+        <div class="modal-collage">
+          <img src="assets/02-pool.jpg" alt="Saltwater Pool" />
+          <img src="assets/03-main-villa-terrace.jpg" alt="Main Villa Terrace" />
+          <img src="assets/09-bbq-outdoor-kitchen.jpg" alt="Outdoor BBQ Kitchen" />
+        </div>
+        <div class="modal-content">
+          <span id="wv-tag" class="drawer-badge accent-badge">Exclusive Whole Villa Rental</span>
+          <h2 id="wv-title" class="drawer-title">Villa Deluxe — Entire Private Estate</h2>
+          <p id="wv-desc" class="drawer-desc"></p>
+          <div id="wv-specs" class="wv-specs-grid"></div>
+          <div class="wv-footer">
+            <div class="wv-price-block">
+              <span id="wv-price-from" class="price-label">From</span>
+              <strong id="wv-price" class="price-value">€1,300</strong>
+              <span id="wv-price-unit" class="price-unit">/ night</span>
+              <div id="wv-min" class="wv-min-sub">Min. 3 nights · Taxes included</div>
+            </div>
+            <div class="wv-cta-group">
+              <a id="wv-book-link" href="https://www.casanoajavea.com/en/accommodations/villa-deluxe" target="_blank" rel="noopener" class="cta-btn cta-primary">
+                <span id="wv-book-lbl">Check Availability</span>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 10H15M15 10L10.5 5.5M15 10L10.5 14.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <a id="wv-wa-link" href="https://wa.me/34634629426" target="_blank" rel="noopener" class="cta-btn cta-secondary">
+                <span id="wv-wa-lbl">WhatsApp Host</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Photo Lightbox -->
+    <div id="lightbox-modal" class="modal-backdrop lightbox-backdrop hidden" role="dialog" aria-modal="true">
+      <button id="btn-close-lightbox" class="photo-circle-btn lightbox-close" aria-label="Close">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 5L15 15M15 5L5 15" stroke-linecap="round"/></svg>
+      </button>
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" src="" alt="" />
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
